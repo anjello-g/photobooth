@@ -179,30 +179,80 @@ function drawSprockets(ctx: CanvasRenderingContext2D, w: number, h: number, L: L
   }
 }
 
+/** CSS filter strings for photo looks */
+const FILTER_CSS: Record<string, string> = {
+  none: 'none',
+  grayscale: 'grayscale(1)',
+  sepia: 'sepia(0.85) contrast(1.05)',
+  vintage: 'sepia(0.45) contrast(1.1) brightness(0.95) saturate(0.85)',
+  cool: 'saturate(0.85) hue-rotate(15deg) brightness(1.05)',
+  warm: 'sepia(0.25) saturate(1.15) brightness(1.02)',
+  contrast: 'contrast(1.25) saturate(1.1)',
+  soft: 'brightness(1.08) contrast(0.92) saturate(0.9)',
+};
+
+function applyFilterToImage(
+  img: HTMLImageElement,
+  filter: string,
+  targetW: number,
+  targetH: number,
+): HTMLCanvasElement | null {
+  if (filter === 'none' || !FILTER_CSS[filter]) return null;
+  const off = document.createElement('canvas');
+  off.width = Math.max(1, Math.round(targetW));
+  off.height = Math.max(1, Math.round(targetH));
+  const octx = off.getContext('2d');
+  if (!octx) return null;
+  octx.filter = FILTER_CSS[filter];
+  // cover-fit the source into the offscreen
+  const ir = img.naturalWidth / img.naturalHeight;
+  const tr = off.width / off.height;
+  let sx = 0,
+    sy = 0,
+    sw = img.naturalWidth,
+    sh = img.naturalHeight;
+  if (ir > tr) {
+    sw = sh * tr;
+    sx = (img.naturalWidth - sw) / 2;
+  } else {
+    sh = sw / tr;
+    sy = (img.naturalHeight - sh) / 2;
+  }
+  octx.drawImage(img, sx, sy, sw, sh, 0, 0, off.width, off.height);
+  octx.filter = 'none';
+  return off;
+}
+
 function drawCoverPhoto(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement | null,
   slot: Rect,
+  filter: string = 'none',
 ): void {
   ctx.save();
   ctx.beginPath();
   ctx.rect(slot.x, slot.y, slot.w, slot.h);
   ctx.clip();
   if (img && img.naturalWidth > 0) {
-    const ir = img.naturalWidth / img.naturalHeight;
-    const tr = slot.w / slot.h;
-    let sx = 0;
-    let sy = 0;
-    let sw = img.naturalWidth;
-    let sh = img.naturalHeight;
-    if (ir > tr) {
-      sw = sh * tr;
-      sx = (img.naturalWidth - sw) / 2;
+    const filtered = applyFilterToImage(img, filter, slot.w, slot.h);
+    if (filtered) {
+      ctx.drawImage(filtered, slot.x, slot.y, slot.w, slot.h);
     } else {
-      sh = sw / tr;
-      sy = (img.naturalHeight - sh) / 2;
+      const ir = img.naturalWidth / img.naturalHeight;
+      const tr = slot.w / slot.h;
+      let sx = 0;
+      let sy = 0;
+      let sw = img.naturalWidth;
+      let sh = img.naturalHeight;
+      if (ir > tr) {
+        sw = sh * tr;
+        sx = (img.naturalWidth - sw) / 2;
+      } else {
+        sh = sw / tr;
+        sy = (img.naturalHeight - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, slot.x, slot.y, slot.w, slot.h);
     }
-    ctx.drawImage(img, sx, sy, sw, sh, slot.x, slot.y, slot.w, slot.h);
   } else {
     ctx.fillStyle = '#f3efe6';
     ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
@@ -218,6 +268,7 @@ function drawPhoto(
   radius: number,
   borderColor: string,
   u: number,
+  filter: string = 'none',
 ): void {
   if (borderW > 0) {
     ctx.save();
@@ -241,20 +292,25 @@ function drawPhoto(
   roundRectPath(ctx, inner.x, inner.y, inner.w, inner.h, Math.max(0, radius - borderW * 0.3));
   ctx.clip();
   if (img && img.naturalWidth > 0) {
-    const ir = img.naturalWidth / img.naturalHeight;
-    const tr = inner.w / inner.h;
-    let sx = 0;
-    let sy = 0;
-    let sw = img.naturalWidth;
-    let sh = img.naturalHeight;
-    if (ir > tr) {
-      sw = sh * tr;
-      sx = (img.naturalWidth - sw) / 2;
+    const filtered = applyFilterToImage(img, filter, inner.w, inner.h);
+    if (filtered) {
+      ctx.drawImage(filtered, inner.x, inner.y, inner.w, inner.h);
     } else {
-      sh = sw / tr;
-      sy = (img.naturalHeight - sh) / 2;
+      const ir = img.naturalWidth / img.naturalHeight;
+      const tr = inner.w / inner.h;
+      let sx = 0;
+      let sy = 0;
+      let sw = img.naturalWidth;
+      let sh = img.naturalHeight;
+      if (ir > tr) {
+        sw = sh * tr;
+        sx = (img.naturalWidth - sw) / 2;
+      } else {
+        sh = sw / tr;
+        sy = (img.naturalHeight - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, inner.x, inner.y, inner.w, inner.h);
     }
-    ctx.drawImage(img, sx, sy, sw, sh, inner.x, inner.y, inner.w, inner.h);
   } else {
     ctx.fillStyle = '#d9cdb4';
     ctx.fillRect(inner.x, inner.y, inner.w, inner.h);
@@ -293,6 +349,7 @@ function renderOverlayStrip(
   h: number,
   overlayId: string,
   images: (HTMLImageElement | null)[],
+  filter: string = 'none',
 ): void {
   const meta = OVERLAYS[overlayId as keyof typeof OVERLAYS];
   if (!meta) return;
@@ -315,18 +372,33 @@ function renderOverlayStrip(
       w: s.w * w,
       h: s.h * h,
     };
-    drawCoverPhoto(ctx, images[i] ?? null, slot);
+    drawCoverPhoto(ctx, images[i] ?? null, slot, filter);
   });
 }
 
 /**
  * Draws a finished photostrip onto `canvas`.
  * Overlay templates use the design mockup PNGs so art matches exactly.
+ * Plain templates support full customization of colors and fonts.
  */
 export function renderStrip(canvas: HTMLCanvasElement, p: RenderParams): void {
   const { options, images, width: w, height: h } = p;
   const tpl = getTemplate(options.templateId);
-  const bg = getBackground(options.backgroundId);
+  const bgBase = getBackground(options.backgroundId);
+  const filter = options.filter ?? 'none';
+
+  // Apply custom overrides for plain templates
+  const bg: BackgroundDef = {
+    ...bgBase,
+    base: options.customBgColor ?? bgBase.base,
+    text: options.customTextColor ?? bgBase.text,
+    headerFont: options.customHeaderFont
+      ? { family: options.customHeaderFont, weight: bgBase.headerFont.weight, style: bgBase.headerFont.style }
+      : bgBase.headerFont,
+    footerFont: options.customFooterFont
+      ? { family: options.customFooterFont, weight: bgBase.footerFont.weight, style: bgBase.footerFont.style }
+      : bgBase.footerFont,
+  };
 
   canvas.width = w;
   canvas.height = h;
@@ -336,7 +408,7 @@ export function renderStrip(canvas: HTMLCanvasElement, p: RenderParams): void {
   ctx.imageSmoothingQuality = 'high';
 
   if (tpl.overlayId) {
-    renderOverlayStrip(ctx, w, h, tpl.overlayId, images);
+    renderOverlayStrip(ctx, w, h, tpl.overlayId, images, filter);
     return;
   }
 
@@ -350,7 +422,7 @@ export function renderStrip(canvas: HTMLCanvasElement, p: RenderParams): void {
   const radius = tpl.photoRadius * L.unit;
 
   L.slots.forEach((slot, i) => {
-    drawPhoto(ctx, images[i] ?? null, slot, borderW, radius, bg.photoBorder, L.unit);
+    drawPhoto(ctx, images[i] ?? null, slot, borderW, radius, bg.photoBorder, L.unit, filter);
   });
 
   if (L.header) drawBand(ctx, L.header, options.headerText, bg.headerFont, bg, L.unit);

@@ -81,6 +81,16 @@ export interface TemplateDef {
   overlayId?: string;
 }
 
+export type PhotoFilter =
+  | 'none'
+  | 'grayscale'
+  | 'sepia'
+  | 'vintage'
+  | 'cool'
+  | 'warm'
+  | 'contrast'
+  | 'soft';
+
 export interface StripOptions {
   templateId: string;
   presetId: string;
@@ -93,4 +103,14 @@ export interface StripOptions {
   dotSize: PolkaDotSize | null;
   dotDensity: number;
   staggered: boolean | null;
+  /** Photo filter applied to all slot images */
+  filter: PhotoFilter;
+  /** Custom solid background color (overrides background when set) */
+  customBgColor: string | null;
+  /** Custom text color */
+  customTextColor: string | null;
+  /** Custom header font family */
+  customHeaderFont: string | null;
+  /** Custom footer font family */
+  customFooterFont: string | null;
 }

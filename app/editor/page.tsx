@@ -16,7 +16,7 @@ import { loadOverlay } from '@/lib/overlay-cache';
 import { OVERLAYS } from '@/lib/overlay-manifest';
 import { effectiveSelection, renderStrip, resolveSlotImages } from '@/lib/render';
 import { defaultOptions, getTemplate, photoCount, PHRASES } from '@/lib/templates';
-import type { PolkaDotSize, StripOptions, TemplateDef } from '@/types';
+import type { PhotoFilter, PolkaDotSize, StripOptions, TemplateDef } from '@/types';
 
 export default function EditorPage() {
   const router = useRouter();
@@ -207,12 +207,36 @@ export default function EditorPage() {
           <details className="group">
             <summary>4 · Style</summary>
             <label className="field">
+              <span className="field-label">Photo filter</span>
+              <select
+                className="input"
+                value={options.filter ?? 'none'}
+                onChange={(e) => patch({ filter: e.target.value as PhotoFilter })}
+              >
+                <option value="none">None</option>
+                <option value="grayscale">Grayscale</option>
+                <option value="sepia">Sepia</option>
+                <option value="vintage">Vintage</option>
+                <option value="cool">Cool</option>
+                <option value="warm">Warm</option>
+                <option value="contrast">High Contrast</option>
+                <option value="soft">Soft</option>
+              </select>
+            </label>
+
+            <label className="field">
               <span className="field-label">Background</span>
               <select
                 className="input"
                 value={options.backgroundId}
                 onChange={(e) =>
-                  patch({ backgroundId: e.target.value, dotColor: null, dotSize: null, staggered: null })
+                  patch({
+                    backgroundId: e.target.value,
+                    dotColor: null,
+                    dotSize: null,
+                    staggered: null,
+                    customBgColor: null,
+                  })
                 }
               >
                 {COLLECTIONS.map((c) => (
@@ -226,6 +250,90 @@ export default function EditorPage() {
                 ))}
               </select>
             </label>
+
+            {/* Extra controls for plain (non-overlay) templates */}
+            {!template.overlayId && (
+              <>
+                <div className="field">
+                  <span className="field-label">Custom background colour</span>
+                  <div className="row">
+                    <input
+                      type="color"
+                      aria-label="Custom background colour"
+                      value={options.customBgColor ?? background.base}
+                      onChange={(e) => patch({ customBgColor: e.target.value })}
+                    />
+                    {options.customBgColor && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => patch({ customBgColor: null })}
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="field">
+                  <span className="field-label">Custom text colour</span>
+                  <div className="row">
+                    <input
+                      type="color"
+                      aria-label="Custom text colour"
+                      value={options.customTextColor ?? background.text}
+                      onChange={(e) => patch({ customTextColor: e.target.value })}
+                    />
+                    {options.customTextColor && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => patch({ customTextColor: null })}
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <label className="field">
+                  <span className="field-label">Header font</span>
+                  <select
+                    className="input"
+                    value={options.customHeaderFont ?? ''}
+                    onChange={(e) =>
+                      patch({ customHeaderFont: e.target.value || null })
+                    }
+                  >
+                    <option value="">Default ({background.headerFont.family.split(',')[0]})</option>
+                    <option value="Georgia, 'Times New Roman', serif">Georgia (serif)</option>
+                    <option value="'Playfair Display', Georgia, serif">Playfair Display</option>
+                    <option value="'Courier New', Courier, monospace">Courier (typewriter)</option>
+                    <option value="Impact, Haettenschweiler, sans-serif">Impact</option>
+                    <option value="'Brush Script MT', cursive">Brush Script</option>
+                    <option value="Manrope, system-ui, sans-serif">Manrope (sans)</option>
+                    <option value="'Segoe UI', system-ui, sans-serif">Segoe UI</option>
+                  </select>
+                </label>
+                <label className="field">
+                  <span className="field-label">Footer font</span>
+                  <select
+                    className="input"
+                    value={options.customFooterFont ?? ''}
+                    onChange={(e) =>
+                      patch({ customFooterFont: e.target.value || null })
+                    }
+                  >
+                    <option value="">Default ({background.footerFont.family.split(',')[0]})</option>
+                    <option value="Georgia, 'Times New Roman', serif">Georgia (serif)</option>
+                    <option value="'Playfair Display', Georgia, serif">Playfair Display</option>
+                    <option value="'Courier New', Courier, monospace">Courier (typewriter)</option>
+                    <option value="Impact, Haettenschweiler, sans-serif">Impact</option>
+                    <option value="'Brush Script MT', cursive">Brush Script</option>
+                    <option value="Manrope, system-ui, sans-serif">Manrope (sans)</option>
+                    <option value="'Segoe UI', system-ui, sans-serif">Segoe UI</option>
+                  </select>
+                </label>
+              </>
+            )}
 
             {background.kind === 'polka' && (
               <>

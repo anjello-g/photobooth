@@ -3,6 +3,49 @@ import { OVERLAYS } from './overlay-manifest';
 
 /** Thanksgiving 2026 templates — artwork matches the design mockups exactly (PNG overlays). */
 export const TEMPLATES: TemplateDef[] = [
+  // ── Plain / fully customizable (no overlay) ──────────────────────────────
+  {
+    id: 'plain-classic',
+    name: 'Plain Classic',
+    description: 'Clean 4-up strip. Fully editable background, fonts & text.',
+    collection: 'classic',
+    cols: 1,
+    rows: 4,
+    presetId: '2x6',
+    backgroundId: 'classic-white',
+    frame: 'none',
+    photoRadius: 8,
+    header: 'PHOTOBOOTH',
+    footer: 'Save the Moment',
+  },
+  {
+    id: 'plain-ticket',
+    name: 'Plain Ticket',
+    description: 'Ticket-style dual strip. Editable colors & text.',
+    collection: 'classic',
+    cols: 2,
+    rows: 4,
+    presetId: '4x6',
+    backgroundId: 'classic-ivory',
+    frame: 'line',
+    photoRadius: 4,
+    header: 'Special Day',
+    footer: '★ Save the Best Moment ★',
+  },
+  {
+    id: 'plain-horizontal',
+    name: 'Plain Horizontal',
+    description: 'Wide 4-across strip. Fully customizable.',
+    collection: 'classic',
+    cols: 4,
+    rows: 1,
+    presetId: '6x2',
+    backgroundId: 'classic-white',
+    frame: 'none',
+    photoRadius: 6,
+    header: '',
+    footer: 'PHOTOBOOTH',
+  },
   {
     id: 'tk-leaves-cream',
     name: 'Autumn Leaves',
@@ -359,6 +402,11 @@ export function defaultOptions(t: TemplateDef): StripOptions {
     dotSize: null,
     dotDensity: 1,
     staggered: null,
+    filter: 'none',
+    customBgColor: null,
+    customTextColor: null,
+    customHeaderFont: null,
+    customFooterFont: null,
   };
 }
 
@@ -370,4 +418,9 @@ export const PHRASES = [
   'Thankful',
   'Happy Holidays',
   'PHOTOBOOTH',
+  'Special Day',
+  'Save the Best Moment',
+  'Memory di sudut',
+  'Theater Show',
+  'Besties Forever',
 ];
